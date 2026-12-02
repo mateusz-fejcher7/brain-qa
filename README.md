@@ -48,24 +48,26 @@ The app talks to Ollama at `http://localhost:11434/api/chat`. That URL is fixed 
 ```
 QML UI  ──ask(part, question)──▶  OllamaClient (C++)  ──HTTP POST /api/chat──▶  Ollama
   ▲                                     │                                         │
-  └──────── reply (property) ◀──────────┴──────── streamed NDJSON chunks ◀────────┘
+  └────── transcript (property) ◀───────┴──────── streamed NDJSON chunks ◀────────┘
 ```
 
 1. On start, `OllamaClient` lists every `ai-data/*.md` file. Each file is one brain part, and its first `# Title` line is the name shown in the list.
 2. When you ask a question, it builds one request:
    - **system message:** `ai-data/context/01-assistant-rules.md` + the selected part's file
+   - **earlier messages:** up to the last 6 questions and answers about this part
    - **user message:** your question
-3. The request goes to Ollama with streaming on, temperature 0.3 and a 4096-token context window.
-4. Ollama answers with one JSON object per line. Each chunk is appended to the `reply` property, and the QML `TextArea` updates through its binding.
+3. The request goes to Ollama with streaming on, temperature 0.3 and an 8192-token context window.
+4. Ollama answers with one JSON object per line. Each chunk is appended to the `transcript` property, and the QML `TextArea` updates through its binding.
+5. When the answer is complete, the question and answer join the chat history, so follow-up questions like "tell me more" work.
 
-Each question is sent on its own. The model does not see earlier questions or answers.
+Picking another part or pressing **New chat** clears the history.
 
 ## Project layout
 
 ```
 src/OllamaClient.{h,cpp}   C++ class exposed to QML: loads parts, sends requests, parses the stream
 src/main.cpp               App entry point
-qml/Main.qml               The UI: part list, question field, answer area
+qml/Main.qml               The UI: part list, question field, conversation area
 ai-data/*.md               One knowledge file per brain part
 ai-data/context/           Assistant rules (sent to the model) and reference notes (not sent)
 ```
@@ -73,7 +75,8 @@ ai-data/context/           Assistant rules (sent to the model) and reference not
 ## Limitations
 
 - It's a 1B-parameter model, so expect wrong or made-up answers now and then.
-- There's no chat history yet, so follow-up questions lose context.
+- It often ignores the length and formatting rules, so answers run long and show raw `**markdown**`.
+- Chat history is kept only for the last 6 exchanges and for one part at a time.
 - Only the selected part's file goes into the prompt. Questions about other parts fall back on the model's own memory.
 - The brain facts are general educational content, not medical advice.
 

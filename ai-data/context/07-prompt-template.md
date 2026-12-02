@@ -1,8 +1,8 @@
 # Prompt template for the local LLM
 
 > **Note:** reference only, not used by the app. The app uses a simpler setup. It sends the rules and
-> `### PART DATA` + the part file as the system message, and the question as the user message
-> (Ollama `/api/chat`, temperature 0.3, no answer-length limit). See `00-README.md`.
+> `### PART DATA` + the part file as the system message, then the recent chat history, then the
+> question as the user message (Ollama `/api/chat`, temperature 0.3, no answer-length limit). See `00-README.md`.
 
 Small models follow short, clearly separated prompts best. Use this layout.
 

@@ -15,7 +15,9 @@ namespace {
 constexpr auto kDefaultModel = "llama3.2:1b";
 constexpr auto kDefaultEndpoint = "http://localhost:11434/api/chat";
 constexpr double kTemperature = 0.3;
-constexpr int kContextTokens = 4096;
+// System prompt (~1.4-1.7k tokens) + up to kMaxHistoryTurns earlier exchanges + the new answer.
+constexpr int kContextTokens = 8192;
+constexpr int kMaxHistoryTurns = 6; // one turn = one question + one answer
 constexpr int kInactivityTimeoutMs = 120000; // first request may load the model
 } // namespace
 
@@ -92,6 +94,12 @@ void OllamaClient::ask(const QString &partId, const QString &question)
         return;
     }
 
+    // The system prompt holds the part's data, so a different part means a new chat.
+    if (partId != m_historyPartId) {
+        m_history = QJsonArray();
+        m_historyPartId = partId;
+    }
+
     const QString rules = readFile(m_dataDir + QStringLiteral("/context/01-assistant-rules.md"));
     const QString partData = readFile(m_dataDir + QLatin1Char('/') + partId + QStringLiteral(".md"));
     if (partData.isEmpty()) {
@@ -102,24 +110,30 @@ void OllamaClient::ask(const QString &partId, const QString &question)
     const QString system = rules
         + QStringLiteral("\n\n### PART DATA\n") + partData;
 
+    // system prompt, then the earlier exchanges, then the new question
+    QJsonArray messages{ QJsonObject{ { QStringLiteral("role"), QStringLiteral("system") },
+                                      { QStringLiteral("content"), system } } };
+    for (const QJsonValue &message : std::as_const(m_history))
+        messages.append(message);
+    messages.append(QJsonObject{ { QStringLiteral("role"), QStringLiteral("user") },
+                                 { QStringLiteral("content"), trimmed } });
+
     const QJsonObject body{
         { QStringLiteral("model"), m_model },
         { QStringLiteral("stream"), true },
         { QStringLiteral("options"), QJsonObject{ { QStringLiteral("temperature"), kTemperature },
                                                   { QStringLiteral("num_ctx"), kContextTokens } } },
-        { QStringLiteral("messages"), QJsonArray{
-              QJsonObject{ { QStringLiteral("role"), QStringLiteral("system") },
-                           { QStringLiteral("content"), system } },
-              QJsonObject{ { QStringLiteral("role"), QStringLiteral("user") },
-                           { QStringLiteral("content"), trimmed } } } },
+        { QStringLiteral("messages"), messages },
     };
 
     QNetworkRequest request{ QUrl(m_endpoint) };
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
     request.setTransferTimeout(kInactivityTimeoutMs);
 
+    m_pendingQuestion = trimmed;
     m_reply.clear();
     emit replyChanged();
+    emit transcriptChanged();
     setError({});
     m_buffer.clear();
     setBusy(true);
@@ -133,6 +147,35 @@ void OllamaClient::cancel()
 {
     if (m_networkReply)
         m_networkReply->abort();
+}
+
+void OllamaClient::clearChat()
+{
+    if (m_busy)
+        return;
+    m_history = QJsonArray();
+    m_historyPartId.clear();
+    m_reply.clear();
+    emit replyChanged();
+    emit transcriptChanged();
+    setError({});
+}
+
+QString OllamaClient::transcript() const
+{
+    const QString you = tr("You: ");
+    const QString ai = tr("AI: ");
+
+    QString text;
+    for (const QJsonValue &value : m_history) {
+        const QJsonObject message = value.toObject();
+        const bool isUser = message.value(QStringLiteral("role")).toString() == QLatin1String("user");
+        text += (isUser ? you : ai) + message.value(QStringLiteral("content")).toString()
+            + QStringLiteral("\n\n");
+    }
+    if (!m_pendingQuestion.isEmpty())
+        text += you + m_pendingQuestion + QStringLiteral("\n\n") + ai + m_reply;
+    return text.trimmed();
 }
 
 void OllamaClient::handleLine(const QByteArray &line)
@@ -151,6 +194,7 @@ void OllamaClient::handleLine(const QByteArray &line)
     if (!chunk.isEmpty()) {
         m_reply += chunk;
         emit replyChanged();
+        emit transcriptChanged();
     }
 }
 
@@ -190,6 +234,21 @@ void OllamaClient::onFinished()
             setError(reply->errorString());
         }
     }
+
+    // Keep the exchange for follow-up questions (also a stopped, partial answer).
+    // Failed requests are dropped, so the user can simply ask again.
+    if (m_error.isEmpty() && !m_reply.isEmpty()) {
+        m_history.append(QJsonObject{ { QStringLiteral("role"), QStringLiteral("user") },
+                                      { QStringLiteral("content"), m_pendingQuestion } });
+        m_history.append(QJsonObject{ { QStringLiteral("role"), QStringLiteral("assistant") },
+                                      { QStringLiteral("content"), m_reply } });
+        while (m_history.size() > kMaxHistoryTurns * 2) {
+            m_history.removeFirst();
+            m_history.removeFirst();
+        }
+    }
+    m_pendingQuestion.clear();
+    emit transcriptChanged();
 
     reply->deleteLater();
     m_networkReply = nullptr;

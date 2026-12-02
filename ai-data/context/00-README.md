@@ -17,8 +17,9 @@ This folder is the knowledge base for the Brain Q&A assistant.
 2. The user picks a part from the list and types a question.
 3. The app sends one chat request to Ollama:
    - system message: `context/01-assistant-rules.md` + `### PART DATA` + `<part-id>.md`
+   - earlier messages: up to the last 6 questions and answers about the same part
    - user message: the question
-4. Nothing else is sent. Earlier questions and answers are not included.
+4. Picking another part, or pressing "New chat", starts a new conversation.
 
 Only `01-assistant-rules.md` and the part files reach the model. The other `context/` files are reference notes. They are not sent to the model.
 

@@ -16,8 +16,29 @@ ApplicationWindow {
     }
 
     function ask() {
-        if (!client.busy && partBox.currentValue !== undefined)
-            client.ask(partBox.currentValue, questionField.text)
+        if (client.busy || partBox.currentValue === undefined)
+            return
+        client.ask(partBox.currentValue, questionField.text)
+        if (client.busy)
+            questionField.clear() // ready for a follow-up question
+    }
+
+    // No scrolling while the answer streams in; jump to the bottom once it is complete.
+    Connections {
+        target: client
+        function onBusyChanged() {
+            if (!client.busy)
+                root.scrollConversationToEnd()
+        }
+    }
+
+    function scrollConversationToEnd() {
+        // Deferred, so the final text has been laid out before we scroll.
+        Qt.callLater(function() {
+            const flick = replyScroll.contentItem as Flickable
+            if (flick)
+                flick.contentY = Math.max(0, flick.contentHeight - flick.height)
+        })
     }
 
     ColumnLayout {
@@ -36,6 +57,8 @@ ApplicationWindow {
             model: client.parts
             textRole: "name"
             valueRole: "id"
+            enabled: !client.busy
+            onActivated: client.clearChat() // a new part starts a new chat
         }
 
         Label {
@@ -63,10 +86,11 @@ ApplicationWindow {
         }
 
         RowLayout {
+            Layout.fillWidth: true
             spacing: 8
 
             Label {
-                text: qsTr("Answer")
+                text: qsTr("Conversation")
                 font.bold: true
             }
 
@@ -82,26 +106,55 @@ ApplicationWindow {
                 opacity: 0.6
                 font.pixelSize: 11
             }
+
+            Item { Layout.fillWidth: true }
+
+            Button {
+                text: qsTr("New chat")
+                enabled: !client.busy && client.transcript.length > 0
+                onClicked: client.clearChat()
+            }
         }
 
-        ScrollView {
-            id: replyScroll
+        Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            color: root.palette.base
+            border.color: root.palette.mid
+            radius: 4
 
-            TextArea {
-                id: replyArea
-                readOnly: true
-                wrapMode: TextArea.Wrap
-                text: client.reply
-                placeholderText: client.busy ? qsTr("Thinking...") : qsTr("The answer will appear here.")
-                background: Rectangle {
-                    color: palette.base
-                    border.color: palette.mid
-                    radius: 4
+            ScrollView {
+                id: replyScroll
+                anchors.fill: parent
+                anchors.margins: 1 // keep the border visible
+                // Without this, the content is as wide as the longest unwrapped line,
+                // which allows sideways scrolling into empty space. Text wraps, so only scroll vertically.
+                contentWidth: availableWidth
+
+                // A plain TextEdit, not a TextArea: inside a ScrollView a TextArea scrolls to keep
+                // its cursor visible, so every streamed chunk made the view jump. TextEdit leaves
+                // the scroll position alone, so the user can scroll freely while the AI writes.
+                TextEdit {
+                    id: replyArea
+                    width: replyScroll.availableWidth
+                    padding: 8
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    text: client.transcript
+                    color: root.palette.text
+                    selectionColor: root.palette.highlight
+                    selectedTextColor: root.palette.highlightedText
                 }
-                onTextChanged: replyScroll.ScrollBar.vertical.position =
-                               1.0 - replyScroll.ScrollBar.vertical.size
+            }
+
+            Label {
+                anchors.fill: parent
+                anchors.margins: 9
+                visible: replyArea.length === 0
+                text: qsTr("The answer will appear here. You can ask follow-up questions about the same part.")
+                wrapMode: Text.Wrap
+                opacity: 0.5
             }
         }
 
