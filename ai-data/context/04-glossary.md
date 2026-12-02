@@ -1,0 +1,48 @@
+# Glossary
+
+- **Neuron**: nerve cell that sends signals.
+- **Glia**: support cells (astrocytes, oligodendrocytes, microglia).
+- **Axon**: long fiber that carries a signal away from a neuron.
+- **Dendrite**: branch that receives signals.
+- **Synapse**: small gap where two neurons communicate.
+- **Neurotransmitter**: chemical messenger across a synapse (dopamine, serotonin, glutamate, GABA, acetylcholine, noradrenaline).
+- **Myelin**: fatty insulation around axons. Speeds up signals.
+- **Grey matter**: tissue rich in cell bodies.
+- **White matter**: tissue rich in myelinated axons.
+- **Gyrus (plural gyri)**: ridge on the brain surface.
+- **Sulcus (plural sulci)**: shallow groove.
+- **Fissure**: deep groove, for example the longitudinal fissure between hemispheres.
+- **Cortex**: thin outer layer of grey matter.
+- **Nucleus (in the brain)**: cluster of neuron cell bodies inside the brain. Not the cell nucleus.
+- **Tract**: bundle of axons with a shared path and purpose.
+- **Commissure**: tract that connects the two hemispheres.
+- **Ganglion**: cluster of neuron cell bodies outside the brain (peripheral) or, by older naming, some deep brain nuclei.
+- **Ventricle**: fluid-filled cavity in the brain.
+- **CSF (cerebrospinal fluid)**: clear fluid around and inside the brain and spinal cord.
+- **Meninges**: three protective membranes around the brain.
+- **Blood-brain barrier (BBB)**: tight lining of brain blood vessels that controls what enters the brain.
+- **Neuroplasticity**: ability of the brain to change connections with learning and experience.
+- **Cortical area (Brodmann area)**: numbered cortex region by cell structure.
+- **Lateralization**: a function being stronger on one side.
+- **Homunculus**: map of the body on the motor or sensory cortex. Hands and lips take large space.
+- **Aphasia**: language problem after brain damage.
+- **Agnosia**: inability to recognize things despite working senses.
+- **Apraxia**: trouble doing planned movements despite working muscles.
+- **Amnesia**: memory loss.
+- **Neglect**: not paying attention to one side of space, often the left after right parietal damage.
+- **Stroke**: sudden loss of blood flow (ischemic) or bleeding (hemorrhagic) in the brain.
+- **Hydrocephalus**: too much CSF in the ventricles.
+- **Epilepsy**: condition with repeated seizures from abnormal electrical activity.
+- **Parkinson's disease**: movement disorder with loss of dopamine neurons in the substantia nigra.
+- **Alzheimer's disease**: most common dementia, begins often in the hippocampus and nearby cortex.
+- **Dopamine**: chemical for reward, motivation, and movement control.
+- **Serotonin**: chemical for mood, sleep, appetite.
+- **Glutamate**: main excitatory neurotransmitter.
+- **GABA**: main inhibitory neurotransmitter.
+- **Acetylcholine**: chemical for muscles, attention, and memory.
+- **Noradrenaline (norepinephrine)**: chemical for alertness and stress response.
+- **Cranial nerves**: 12 pairs of nerves that leave the brain directly (I olfactory, II optic, III oculomotor, IV trochlear, V trigeminal, VI abducens, VII facial, VIII vestibulocochlear, IX glossopharyngeal, X vagus, XI accessory, XII hypoglossal).
+- **EEG**: records brain electrical activity from the scalp.
+- **MRI / fMRI**: imaging of structure / of activity through blood flow.
+- **Hormone**: chemical messenger in the blood.
+- **Homeostasis**: keeping body conditions stable (temperature, water, and so on).
